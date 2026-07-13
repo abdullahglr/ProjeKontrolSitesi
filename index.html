@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proje Kontrol — Kişisel Proje Yönetimi</title>
+  <meta name="description" content="Bireysel projelerinizi yönetin, görevleri takip edin ve projeler arası ilişkileri Obsidian tarzı graf ile görselleştirin." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside id="sidebar" class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <span>Proje Kontrol</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-btn active" data-view="dashboard" id="nav-dashboard">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </button>
+      <button class="nav-btn" data-view="graph" id="nav-graph">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="8.5" y1="7.5" x2="15.5" y2="16.5"/><line x1="15.5" y1="7.5" x2="8.5" y2="16.5"/></svg>
+        Graf Görünümü
+      </button>
+      <button class="nav-btn" data-view="analytics" id="nav-analytics">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        Analiz
+      </button>
+      <button class="nav-btn" data-view="ai" id="nav-ai">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a4 4 0 0 1 4 4v1a3 3 0 0 1 3 3v1a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3v-1a3 3 0 0 1 3-3V6a4 4 0 0 1 4-4z"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><path d="M9 16c.85.63 1.885 1 3 1s2.15-.37 3-1"/><path d="M12 17v5"/></svg>
+        AI Asistan
+      </button>
+    </nav>
+
+    <div class="sidebar-projects">
+      <div class="sidebar-section-title">
+        <span>Projeler</span>
+        <button class="btn-icon" id="btn-add-project" title="Yeni Proje">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+      <ul id="project-list" class="project-list"></ul>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="btn-icon" id="btn-export-data" title="Verileri Dışa Aktar (Yedekle)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+      <button class="btn-icon" id="btn-import-data" title="Verileri İçe Aktar (Geri Yükle)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </button>
+      <input type="file" id="input-import-data" accept=".json" style="display:none" />
+    </div>
+  </aside>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main id="main-content" class="main-content">
+
+    <!-- Dashboard View -->
+    <section id="view-dashboard" class="view active">
+      <header class="view-header">
+        <h1>Dashboard</h1>
+        <div class="stats" id="stats-bar"></div>
+      </header>
+      <div class="dashboard-grid" id="dashboard-grid"></div>
+      <div class="empty-state" id="empty-dashboard" style="display:none">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.3"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+        <p>Henüz proje eklenmemiş</p>
+        <button class="btn-primary" id="btn-empty-add">+ Yeni Proje Ekle</button>
+      </div>
+    </section>
+
+    <!-- Graph View -->
+    <section id="view-graph" class="view">
+      <header class="view-header">
+        <h1>Graf Görünümü</h1>
+        <p class="view-subtitle">Projeleriniz ve görevleriniz arasındaki bağlantıları keşfedin</p>
+      </header>
+      <div class="graph-container">
+        <canvas id="graph-canvas"></canvas>
+      </div>
+    </section>
+
+    <!-- Analytics View -->
+    <section id="view-analytics" class="view">
+      <header class="view-header">
+        <h1>Analiz</h1>
+        <p class="view-subtitle">Projelerinizin ve görevlerinizin genel durumunu görselleştirin</p>
+      </header>
+      <div class="analytics-tabs" id="analytics-tabs"></div>
+      <div class="analytics-tab-content" id="analytics-tab-content"></div>
+    </section>
+
+    <!-- AI Assistant View -->
+    <section id="view-ai" class="view">
+      <header class="view-header">
+        <h1>AI Asistan</h1>
+        <p class="view-subtitle">Projelerinizi analiz eder ve kişiselleştirilmiş tüyolar sunar</p>
+      </header>
+      <div class="ai-container">
+        <div class="ai-tips" id="ai-tips"></div>
+        <div class="ai-input-row">
+          <button class="btn-primary" id="btn-ai-refresh">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:6px"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            Yeni Tüyolar Üret
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Project Detail View -->
+    <section id="view-project" class="view">
+      <header class="view-header project-detail-header">
+        <div class="project-title-row">
+          <button class="btn-icon btn-back" id="btn-back">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+          <h1 id="project-detail-title" contenteditable="true"></h1>
+          <span class="project-badge" id="project-detail-badge"></span>
+        </div>
+        <textarea id="project-detail-desc" class="project-desc-input" placeholder="Proje açıklaması ekle..."></textarea>
+        <div class="project-meta-row">
+          <div class="meta-item">
+            <label>Durum</label>
+            <select id="project-detail-status">
+              <option value="active">Aktif</option>
+              <option value="paused">Beklemede</option>
+              <option value="done">Tamamlandı</option>
+            </select>
+          </div>
+          <div class="meta-item">
+            <label>Renk</label>
+            <input type="color" id="project-detail-color" value="#6c5ce7" />
+          </div>
+          <div class="meta-item">
+            <label>Bağlantı</label>
+            <select id="project-detail-link" multiple>
+            </select>
+          </div>
+          <button class="btn-danger" id="btn-delete-project">Sil</button>
+        </div>
+      </header>
+
+      <!-- Tasks -->
+      <div class="tasks-section">
+        <div class="tasks-header">
+          <h2>Görevler</h2>
+          <button class="btn-primary btn-sm" id="btn-add-task">+ Görev Ekle</button>
+        </div>
+        <ul class="task-list" id="task-list"></ul>
+        <div class="empty-tasks" id="empty-tasks" style="display:none">
+          <p>Bu projede henüz görev yok</p>
+        </div>
+      </div>
+
+      <!-- Notes -->
+      <div class="notes-section">
+        <div class="notes-header">
+          <h2>Notlar</h2>
+          <button class="btn-primary btn-sm" id="btn-add-note">+ Not Ekle</button>
+        </div>
+        <div class="notes-grid" id="notes-grid"></div>
+        <div class="empty-notes" id="empty-notes" style="display:none">
+          <p>Bu projede henüz not yok</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- New Project Modal -->
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal" id="modal-new-project">
+      <h2>Yeni Proje</h2>
+      <div class="form-group">
+        <label for="input-project-name">Proje Adı</label>
+        <input type="text" id="input-project-name" placeholder="Örn: Web Sitesi Yenileme" autofocus />
+      </div>
+      <div class="form-group">
+        <label for="input-project-desc">Açıklama (opsiyonel)</label>
+        <textarea id="input-project-desc" rows="2" placeholder="Kısa bir açıklama..."></textarea>
+      </div>
+      <div class="form-group">
+        <label for="input-project-color">Renk</label>
+        <input type="color" id="input-project-color" value="#6c5ce7" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="btn-cancel-modal">İptal</button>
+        <button class="btn-primary" id="btn-create-project">Oluştur</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
